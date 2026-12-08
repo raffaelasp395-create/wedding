@@ -1140,13 +1140,38 @@ html.env-lock, html.env-lock body{overflow:hidden;}
 <script>
 (function(){
   var m=document.getElementById('mini'); if(!m) return;
-  var seen=false; try{ seen=sessionStorage.getItem('miniVisto')==='1'; }catch(e){}
-  if(seen) return;
-  function show(){ try{ sessionStorage.setItem('miniVisto','1'); }catch(e){}
-    var F=['Spoiler: dijo que sí.','Yo solo vengo por la tarta.','¿Ya confirmaste? Raffy me está mirando…','Misión secundaria: encontrar el anillo. Completada.','Psst… la barra libre sale en el itinerario.','Si no confirmas, me toca a mí bailar solo.'];var fr=document.getElementById('mini-frase'); if(fr) fr.textContent=F[Math.floor(Math.random()*F.length)];m.classList.add('is-in'); setTimeout(function(){ m.classList.remove('is-in'); }, 3400); }
-  var env=document.getElementById('sobre');
-  if(env){ window.addEventListener('sobre-abierto', function(){ setTimeout(show, 3500); }); }
-  else setTimeout(show, 2000);
+  var fr=document.getElementById('mini-frase');
+  var F=['Spoiler: dijo que sí.','Yo solo vengo por la tarta.','¿Ya confirmaste? Raffy me está mirando…','Misión secundaria: encontrar el anillo. Completada.',
+    'Psst… la barra libre sale en el itinerario.','Si no confirmas, me toca a mí bailar solo.','He ensayado el baile. Mentira, no he ensayado nada.',
+    'Dato curioso: Raffy eligió todo. Yo dije "qué bonito".','Trae zapatos cómodos. Yo traeré excusas para no bailar.','¿Sigues por aquí? Confirma y te dejo en paz.',
+    'Prometo no llorar en la ceremonia. (Voy a llorar.)','Mi tarea en la boda: decir "sí" y no tropezarme.'];
+  var VISIBLE=10000, MIN=120000, MAX=180000;
+  var ss={get:function(k){try{return sessionStorage.getItem(k)}catch(e){return null}},set:function(k,v){try{sessionStorage.setItem(k,v)}catch(e){}}};
+  var DATO2='Dato curioso 2: mentí, yo escogí todo. Raffy solo dijo "Sí, acepto".';
+  function nextPhrase(){ // tras el "Dato curioso", la siguiente vez sale siempre el "Dato curioso 2"
+    if(ss.get('miniDato2')==='1'){ ss.set('miniDato2','2'); return DATO2; }
+    var p=nextRandom(); if(p.indexOf('Dato curioso:')===0 && ss.get('miniDato2')!=='2') ss.set('miniDato2','1'); return p;
+  }
+  function nextRandom(){ // recorre las frases en orden aleatorio sin repetir hasta agotarlas
+    var order=ss.get('miniOrden'), i=parseInt(ss.get('miniIdx')||'0',10);
+    order=order?order.split(',').map(Number):null;
+    if(!order||i>=order.length){ order=F.map(function(_,k){return k}).sort(function(){return Math.random()-.5}); i=0; ss.set('miniOrden',order.join(',')); }
+    ss.set('miniIdx',String(i+1)); return F[order[i]];
+  }
+  function show(){
+    if(fr) fr.textContent=nextPhrase();
+    m.classList.add('is-in');
+    setTimeout(function(){ m.classList.remove('is-in'); }, VISIBLE);
+    var wait=MIN+Math.random()*(MAX-MIN);
+    ss.set('miniNext', String(Date.now()+VISIBLE+wait));
+    setTimeout(show, VISIBLE+wait);
+  }
+  function schedule(firstDelay){
+    var next=parseInt(ss.get('miniNext')||'0',10);
+    setTimeout(show, next? Math.max(1500, next-Date.now()) : firstDelay);
+  }
+  if(document.getElementById('sobre')) window.addEventListener('sobre-abierto', function(){ schedule(3500); });
+  else schedule(2000);
 })();
 </script>
 </body>
